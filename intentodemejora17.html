@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reventa Vinted Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --vinted: #00a8ad; --apple-red: #ff3b30; --bg: #f5f5f7; }
+        * { font-family: 'Lexend', sans-serif !important; }
+        body { background: var(--bg); margin: 0; color: #1d1d1f; }
+        
+        header { background: rgba(255,255,255,0.8); backdrop-filter: blur(20px); padding: 10px 40px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #d2d2d7; position: sticky; top: 0; z-index: 1000; }
+        .nav-center { display: flex; gap: 8px; background: #eee; padding: 5px; border-radius: 12px; }
+        .nav-btn { border: none; padding: 8px 18px; cursor: pointer; border-radius: 10px; font-size: 13px; background: transparent; transition: 0.2s; }
+        .nav-btn.active { background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.1); font-weight: 600; }
+
+        .time-info { text-align: right; font-size: 13px; }
+        #reloj { font-weight: 600; text-transform: capitalize; display: block; }
+        #sesion { font-size: 10px; color: #86868b; display: block; }
+
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; display: none; }
+        .container.active { display: block; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 20px; }
+        .kpi-card { background: #fff; padding: 15px; border-radius: 14px; border: 1px solid #e5e5e7; text-align: center; }
+        .kpi-card h4 { margin: 0; font-size: 10px; color: #86868b; text-transform: uppercase; }
+        .kpi-card p { margin: 8px 0 0; font-size: 18px; font-weight: 700; }
+
+        .table-container { background: #fff; border-radius: 16px; border: 1px solid #e5e5e7; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { background: #fbfbfd; padding: 12px 20px; text-align: left; color: #86868b; }
+        td { padding: 14px 20px; border-bottom: 1px solid #f5f5f7; }
+        .btn-action { padding: 4px 8px; border-radius: 6px; border: none; cursor: pointer; font-size: 11px; margin-right: 5px; }
+
+        .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .cat-box { height: 250px; border-radius: 20px; overflow: hidden; position: relative; cursor: pointer; transition: 0.3s; background: #fff; border: 1px solid #e5e5e7; }
+        .cat-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .cat-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.8)); padding: 20px; color: white; font-weight: 600; font-size: 22px; }
+
+        #modal-add { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.3); backdrop-filter: blur(8px); z-index: 2000; align-items: center; justify-content: center; }
+        .modal-body { background: #fff; width: 400px; border-radius: 24px; padding: 30px; }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #d2d2d7; border-radius: 10px; box-sizing: border-box; }
+        .btn-save { width: 100%; background: var(--vinted); color: white; padding: 14px; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; }
+        .btn-cancel { background: none; border: none; color: #888; cursor: pointer; width: 100%; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div style="font-size: 20px; font-weight: 700; color: var(--vinted);">Reventa Vinted</div>
+    <div class="nav-center">
+        <button id="nav-inv" class="nav-btn active" onclick="show('ventas', this)">Inventario</button>
+        <button class="nav-btn" onclick="show('catalogo', this)">Catálogo</button>
+        <button class="nav-btn" onclick="show('actividad', this)">Actividad</button>
+        <button class="nav-btn" onclick="show('stats', this)">Estadísticas</button>
+    </div>
+    <div class="time-info">
+        <span id="reloj"></span>
+        <span id="sesion">Sesión: 00:00</span>
+    </div>
+</header>
+
+<div class="container active" id="sec-ventas">
+    <div class="stats-grid">
+        <div class="kpi-card"><h4>Inversión</h4><p id="tInv">0€</p></div>
+        <div class="kpi-card"><h4>Vendido</h4><p id="tVen">0€</p></div>
+        <div class="kpi-card"><h4>Beneficio</h4><p id="tBen" style="color:var(--vinted)">0€</p></div>
+        <div class="kpi-card"><h4>Vendidos</h4><p id="cVen">0</p></div>
+        <div class="kpi-card"><h4>Stock</h4><p id="cStock">0</p></div>
+        <div class="kpi-card"><h4>Valor Stock</h4><p id="vStock" style="color:var(--apple-red)">0€</p></div>
+    </div>
+    <div style="display:flex; justify-content:space-between; margin-bottom:15px">
+        <h2 id="titulo-lista">Mis Productos</h2>
+        <div style="display:flex; gap:10px">
+            <button id="btn-back" class="nav-btn" style="display:none; background:#ddd" onclick="clearFilter()">Ver Todo</button>
+            <button class="nav-btn" style="background:var(--vinted); color:white" onclick="openM()">+ Añadir Producto</button>
+        </div>
+    </div>
+    <div id="main-list"></div>
+</div>
+
+<div class="container" id="sec-catalogo">
+    <div class="cat-grid">
+        <div class="cat-box" onclick="filterBy('Electrónica')">
+            <img src="https://cdsassets.apple.com/live/7WUAS350/images/tech-specs/iphone-17-pro-17-pro-max-hero.png">
+            <div class="cat-overlay">Electrónica</div>
+        </div>
+        <div class="cat-box" onclick="filterBy('Accesorios')">
+            <img src="https://rossellimac.es/cdn/shop/files/IMG-17900067_m_jpeg_1.jpg?v=1757470283&width=823.png">
+            <div class="cat-overlay">Accesorios</div>
+        </div>
+        <div class="cat-box" onclick="filterBy('Cargadores')">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRogGpuXNo1AWgvi5dLRv-uHdpCvUb3neH0Q&s.png">
+            <div class="cat-overlay">Cargadores</div>
+        </div>
+        <div class="cat-box" onclick="filterBy('Productos Antiguos')">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6U5UI3poAlw1R9FwTDsnYQ8faI2eYPnw19Q&s.png">
+            <div class="cat-overlay">Productos Antiguos</div>
+        </div>
+    </div>
+</div>
+
+<div class="container" id="sec-actividad">
+    <h2>Historial de Registro</h2>
+    <div class="table-container"><table><thead><tr><th>Hora</th><th>Movimiento</th><th>Producto</th></tr></thead><tbody id="log-body"></tbody></table></div>
+</div>
+
+<div class="container" id="sec-stats">
+    <div style="background:#fff; padding:20px; border-radius:20px; border:1px solid #ddd; width: 100%; box-sizing: border-box;">
+        <canvas id="profitChart" height="120"></canvas>
+    </div>
+</div>
+
+<div id="modal-add">
+    <div class="modal-body">
+        <h3 id="m-title">Registrar Producto</h3>
+        <input type="hidden" id="p-id">
+        <input type="text" id="p-nom" placeholder="Nombre">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+            <input type="number" id="p-compra" placeholder="Compra €">
+            <input type="number" id="p-venta" placeholder="Venta €">
+        </div>
+        <select id="p-cat">
+            <option value="Electrónica">Electrónica</option>
+            <option value="Accesorios">Accesorios</option>
+            <option value="Cargadores">Cargadores</option>
+            <option value="Productos Antiguos">Productos Antiguos</option>
+        </select>
+        <input type="date" id="p-fecha" value="2026-01-30">
+        <button class="btn-save" onclick="saveP()">Guardar en Inventario</button>
+        <button class="btn-cancel" onclick="closeM()">Cancelar</button>
+    </div>
+</div>
+
+<script>
+    // --- BLOQUEO DE SEGURIDAD ---
+    const PASS_CORRECTA = "arnaunovembre19";
+    if (sessionStorage.getItem('vinted_access') !== "true") {
+        let intento = prompt("Introduce la contraseña de acceso:");
+        if (intento === PASS_CORRECTA) {
+            sessionStorage.setItem('vinted_access', "true");
+        } else {
+            alert("Contraseña incorrecta");
+            document.body.innerHTML = "<h1 style='text-align:center; margin-top:100px;'>Acceso Denegado</h1>";
+            throw new Error("Acceso denegado"); // Detiene la ejecución
+        }
+    }
+    // --- FIN SEGURIDAD ---
+
+    let stock = JSON.parse(localStorage.getItem('vinted_v15')) || [];
+    let logs = JSON.parse(localStorage.getItem('logs_v15')) || [];
+    let filterCat = null;
+    let startTime = Date.now();
+    let myChart;
+
+    function tick() {
+        const ahora = new Date();
+        const opciones = { weekday: 'long', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+        document.getElementById('reloj').innerText = ahora.toLocaleDateString('es-ES', opciones).replace(',', '');
+        const segs = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById('sesion').innerText = `Sesión: ${Math.floor(segs/60)}:${(segs%60).toString().padStart(2,'0')}`;
+    }
+    setInterval(tick, 1000); tick();
+
+    function show(id, btn) {
+        document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
+        document.getElementById('sec-' + id).classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        if(btn) btn.classList.add('active');
+        if(id === 'stats') initChart();
+    }
+
+    function filterBy(cat) {
+        filterCat = cat;
+        document.getElementById('titulo-lista').innerText = "Categoría: " + cat;
+        document.getElementById('btn-back').style.display = 'block';
+        show('ventas', document.getElementById('nav-inv'));
+        render();
+    }
+
+    function clearFilter() {
+        filterCat = null;
+        document.getElementById('titulo-lista').innerText = "Mis Productos";
+        document.getElementById('btn-back').style.display = 'none';
+        render();
+    }
+
+    function openM(editId = null) {
+        if(editId) {
+            const p = stock.find(x => x.id === editId);
+            document.getElementById('p-id').value = p.id;
+            document.getElementById('p-nom').value = p.n;
+            document.getElementById('p-compra').value = p.c;
+            document.getElementById('p-venta').value = p.v;
+            document.getElementById('p-cat').value = p.cat;
+            document.getElementById('m-title').innerText = "Editar Producto";
+        } else {
+            document.getElementById('p-id').value = "";
+            document.getElementById('p-nom').value = "";
+            document.getElementById('m-title').innerText = "Registrar Producto";
+        }
+        document.getElementById('modal-add').style.display='flex';
+    }
+
+    function closeM() { document.getElementById('modal-add').style.display='none'; }
+
+    function saveP() {
+        const id = document.getElementById('p-id').value;
+        const p = {
+            id: id ? parseInt(id) : Date.now(),
+            n: document.getElementById('p-nom').value,
+            c: parseFloat(document.getElementById('p-compra').value) || 0,
+            v: parseFloat(document.getElementById('p-venta').value) || 0,
+            cat: document.getElementById('p-cat').value,
+            f: document.getElementById('p-fecha').value,
+            h: new Date().toLocaleTimeString('es-ES')
+        };
+        if(p.n) {
+            if(id) {
+                const idx = stock.findIndex(x => x.id == id);
+                stock[idx] = p;
+                logs.unshift({h: p.h, m: 'Editado', p: p.n});
+            } else {
+                stock.push(p);
+                logs.unshift({h: p.h, m: 'Registro', p: p.n});
+            }
+            localStorage.setItem('vinted_v15', JSON.stringify(stock));
+            localStorage.setItem('logs_v15', JSON.stringify(logs));
+            render(); closeM();
+        }
+    }
+
+    function deleteP(id) {
+        stock = stock.filter(x => x.id !== id);
+        localStorage.setItem('vinted_v15', JSON.stringify(stock));
+        render();
+    }
+
+    function render() {
+        const container = document.getElementById('main-list');
+        const listToDisplay = filterCat ? stock.filter(x => x.cat === filterCat) : stock;
+        
+        if(listToDisplay.length === 0) { 
+            container.innerHTML = '<div style="text-align:center; padding:50px; background:#fff; border-radius:20px; border:2px dashed #ccc; color:#888;"><h3>Inventario vacío</h3><p>Registra tu primer producto para empezar.</p></div>'; 
+        } 
+        else {
+            let html = `<div class="table-container"><table><thead><tr><th>PRODUCTO</th><th>CATEGORÍA</th><th>FECHA</th><th>COSTE</th><th>VENTA</th><th>BENEFICIO</th><th>ACCIONES</th></tr></thead><tbody>`;
+            listToDisplay.forEach(i => {
+                html += `<tr><td><b>${i.n}</b></td><td>${i.cat}</td><td>${i.f}</td><td>${i.c}€</td><td>${i.v?i.v+'€':'-'}</td><td style="color:var(--vinted)">${i.v?(i.v-i.c).toFixed(1)+'€':'-'}</td><td><button class="btn-action" style="background:#eee" onclick="openM(${i.id})">Editar</button><button class="btn-action" style="background:#ffe5e5; color:red" onclick="deleteP(${i.id})">Borrar</button></td></tr>`;
+            });
+            container.innerHTML = html + `</tbody></table></div>`;
+        }
+
+        let ti=0, tv=0, tb=0, cs=0, cv=0, vs=0;
+        stock.forEach(i => {
+            ti += i.c;
+            if(i.v > 0) { tv += i.v; tb += (i.v-i.c); cv++; } else { cs++; vs += i.c; }
+        });
+        document.getElementById('tInv').innerText = ti.toFixed(1) + '€';
+        document.getElementById('tVen').innerText = tv.toFixed(1) + '€';
+        document.getElementById('tBen').innerText = tb.toFixed(1) + '€';
+        document.getElementById('cStock').innerText = cs;
+        document.getElementById('cVen').innerText = cv;
+        document.getElementById('vStock').innerText = vs.toFixed(1) + '€';
+        document.getElementById('log-body').innerHTML = logs.slice(0,8).map(l => `<tr><td>${l.h}</td><td>${l.m}</td><td>${l.p}</td></tr>`).join('');
+    }
+
+    function initChart() {
+        const ctx = document.getElementById('profitChart').getContext('2d');
+        if(myChart) myChart.destroy();
+        let acumulado = 0;
+        let historial = [];
+        stock.filter(i => i.v > 0).forEach(i => {
+            acumulado += (i.v - i.c);
+            historial.push(acumulado);
+        });
+
+        let colorGrado = '#00a8ad';
+        let fondoGrado = 'rgba(0,168,173,0.1)';
+        if(historial.length >= 2 && historial[historial.length-1] < historial[historial.length-2]) {
+            colorGrado = '#ff3b30';
+            fondoGrado = 'rgba(255,59,48,0.1)';
+        }
+
+        myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: stock.filter(i => i.v > 0).map(i => i.n),
+                datasets: [{ 
+                    data: historial, 
+                    borderColor: colorGrado, 
+                    tension: 0.3,
+                    fill: true,
+                    backgroundColor: fondoGrado
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    render();
+</script>
+</body>
+</html>
